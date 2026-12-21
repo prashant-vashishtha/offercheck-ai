@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OfferCheck AI — Fake Internship & Job Offer Detector</title>
+<style>
+  * { box-sizing: border-box; margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { background: #fff7ed; color: #431407; }
+  header { background: linear-gradient(135deg,#9a3412,#ea580c); color: #fff; padding: 30px 20px; text-align: center; }
+  header h1 { font-size: 30px; margin-bottom: 6px; }
+  header p { opacity: .95; font-size: 15px; max-width: 640px; margin: 0 auto; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  .card { background: #fff; border-radius: 14px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(154,52,18,.10); }
+  h2 { font-size: 19px; margin-bottom: 12px; }
+  textarea { width: 100%; min-height: 150px; padding: 12px; border: 1.5px solid #fdba74; border-radius: 10px; font-size: 14px; resize: vertical; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  button { border: none; cursor: pointer; border-radius: 999px; padding: 11px 20px; font-size: 15px; font-weight: 600; }
+  .primary { background: #ea580c; color: #fff; }
+  .ghost { background: #fff; color: #9a3412; border: 1.5px solid #fdba74; }
+  #out { display: none; margin-top: 16px; }
+  .score { font-size: 34px; font-weight: 800; }
+  .meter { height: 14px; background: #ffedd5; border-radius: 99px; overflow: hidden; margin: 10px 0; }
+  .meter i { display: block; height: 100%; border-radius: 99px; transition: width .6s; }
+  .flag { padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 14px; }
+  .bad { background: #fef2f2; border-left: 4px solid #dc2626; }
+  .good { background: #f0fdf4; border-left: 4px solid #16a34a; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 12px; }
+  .tile { background: #fff7ed; border-radius: 12px; padding: 14px; font-size: 14px; }
+  .tile b { display: block; margin-bottom: 4px; }
+  footer { text-align: center; color: #9a3412; font-size: 13px; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ OfferCheck AI</h1>
+  <p>Students lose money to fake internships every day. Paste any offer message — OfferCheck AI spots the red flags in seconds, in simple Hindi-English, before you pay or share documents.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Paste the internship / job offer message</h2>
+    <textarea id="msg" placeholder="Example: Congratulations! You are selected for a work-from-home internship. Stipend Rs 25,000/month. Pay Rs 999 registration fee today to confirm your seat. Send Aadhaar on WhatsApp..."></textarea>
+    <div class="row">
+      <button class="primary" onclick="check()">🔍 Check this offer</button>
+      <button class="ghost" onclick="sample('fake')">Try a fake-looking offer</button>
+      <button class="ghost" onclick="sample('real')">Try a genuine-looking offer</button>
+    </div>
+    <div id="out">
+      <div class="score" id="score"></div>
+      <div class="meter"><i id="meterFill"></i></div>
+      <p id="verdict" style="font-weight:700;margin-bottom:12px"></p>
+      <div id="flags"></div>
+      <p id="advice" style="margin-top:10px"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Why students need this</h2>
+    <div class="grid">
+      <div class="tile"><b>💸 Fee traps</b>Fake offers ask for registration, training or certificate fees. Real companies never charge students to join.</div>
+      <div class="tile"><b>📄 Document misuse</b>Aadhaar and bank details sent on WhatsApp can be misused for loans and SIM fraud.</div>
+      <div class="tile"><b>🎓 First-generation students</b>Many students have nobody at home to verify an offer. OfferCheck explains it like a senior would.</div>
+      <div class="tile"><b>🤖 Gemini-powered</b>Gemini reads the full message, understands context and explains every red flag in Hinglish.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>How it works</h2>
+    <p>Paste message → <b>Gemini</b> analyses language, money demands, sender identity, urgency pressure and unrealistic promises → risk score with plain-language reasons → clear advice: apply, verify first, or stay away. This prototype demonstrates the scoring flow instantly in the browser; the full version uses the Gemini API for deep contextual analysis and screenshot reading.</p>
+  </section>
+</main>
+<footer>Built by Prashant Kumar Vashishtha · GL Bajaj Group of Institutions, Mathura · Gemini 4 Sprints Delhi NCR Edition</footer>
+<script>
+const SAMPLES = {
+  fake: "Congratulations dear student! You are selected for Work From Home Data Entry Internship. Salary Rs 30,000 per month, no experience needed. Pay only Rs 999 registration fee today to confirm your seat, limited seats! Send your Aadhaar card and bank details on this WhatsApp number. Offer valid for 2 hours only. - HR Team, Global Tech Solutions (gmail)",
+  real: "Dear Prashant, Thank you for applying to the Summer Internship Program at ABC Technologies Pvt Ltd. Your interview is scheduled on 10 January at 11 AM on Google Meet. The internship is unpaid for the first month with a stipend of Rs 8,000 from the second month. Please carry your college ID. No fee is charged at any stage. Regards, HR, ABC Technologies (hr@abctechnologies.in)"
+};
+function sample(k){ document.getElementById('msg').value = SAMPLES[k]; check(); }
+const RULES = [
+  [/pay|fee|registration fee|training fee|deposit|charges/i, 30, "💸 Money demanded upfront — genuine companies never charge students to join."],
+  [/aadhaar|bank details|account number|otp|pan card/i, 25, "📄 Sensitive documents asked over chat — high misuse risk."],
+  [/limited seats|valid for \d+ hours|today only|hurry|urgent|immediately/i, 15, "⏰ Urgency pressure — scammers rush you so you cannot verify."],
+  [/no experience|easy money|work from home.*\d{2},?\d{3}|guaranteed/i, 15, "🎁 Too-good-to-be-true promise for the work described."],
+  [/gmail|yahoo|hotmail/i, 12, "✉️ Personal email domain instead of an official company domain."],
+  [/whatsapp/i, 10, "💬 Recruitment only on WhatsApp, no official process."],
+  [/congratulations.*selected/i, 10, "🎉 'Selected' without any interview or application process."],
+];
+const GOOD = [
+  [/interview/i, "✅ A real interview step is mentioned."],
+  [/no fee/i, "✅ Clearly states no fee is charged."],
+  [/college id/i, "✅ Asks for college ID, a normal verification step."],
+  [/@[a-z]+\.(in|com)/i, "✅ Official-looking company email domain."],
+];
+function check(){
+  const text = document.getElementById('msg').value.trim();
+  const out = document.getElementById('out');
+  if(!text){ alert('Pehle offer message paste karo.'); return; }
+  let score = 0; const flags = [];
+  RULES.forEach(([re, pts, label]) => { if(re.test(text)){ score += pts; flags.push(['bad', label]); }});
+  GOOD.forEach(([re, label]) => { if(re.test(text)){ score -= 8; flags.push(['good', label]); }});
+  score = Math.max(0, Math.min(100, score));
+  const color = score >= 60 ? '#dc2626' : score >= 30 ? '#ea580c' : '#16a34a';
+  document.getElementById('score').innerHTML = `Risk Score: <span style="color:${color}">${score}/100</span>`;
+  const fill = document.getElementById('meterFill');
+  fill.style.width = score + '%'; fill.style.background = color;
+  document.getElementById('verdict').textContent = score >= 60 ? '🚨 Bahut zyada risk — ye offer fake lagta hai. Paise mat do!' :
+    score >= 30 ? '⚠️ Kuch red flags hain — pehle company verify karo, phir aage badho.' :
+    '✅ Offer genuine lagta hai — phir bhi company ki official website par ek baar confirm kar lo.';
+  document.getElementById('flags').innerHTML = flags.length ? flags.map(([c,l]) => `<div class="flag ${c}">${l}</div>`).join('') : '<div class="flag good">Koi bada red flag nahi mila.</div>';
+  document.getElementById('advice').innerHTML = '<b>Senior ki salah:</b> Company ka naam Google par search karo, LinkedIn page dekho, aur koi bhi fee ya document bhejne se pehle college ke senior ya teacher se poochho.';
+  out.style.display = 'block';
+}
+</script>
+</body>
+</html>
